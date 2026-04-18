@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Wearable Data Integration</title>
+    <style>
+      :root {
+        --bg: #0b1220;
+        --card: rgba(255, 255, 255, 0.08);
+        --card2: rgba(255, 255, 255, 0.06);
+        --border: rgba(255, 255, 255, 0.10);
+        --text: #e8eefc;
+        --muted: rgba(232, 238, 252, 0.65);
+        --shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        --accent: #0ea5e9;
+        --accent2: #8b5cf6;
+        --good: #22c55e;
+        --warn: #f59e0b;
+        --bad: #ef4444;
+      }
+
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Inter, Arial, sans-serif;
+        color: var(--text);
+        background:
+          radial-gradient(900px 500px at 20% 0%, rgba(14,165,233,0.18), transparent 60%),
+          radial-gradient(900px 500px at 90% 0%, rgba(139,92,246,0.18), transparent 60%),
+          linear-gradient(180deg, #070b14, var(--bg));
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 28px 16px;
+      }
+
+      .wrap { width: min(980px, 100%); }
+      .header {
+        display:flex;
+        justify-content:space-between;
+        align-items:flex-end;
+        gap: 18px;
+        margin-bottom: 16px;
+      }
+      .title {
+        font-weight: 800;
+        letter-spacing: -0.6px;
+        font-size: 28px;
+        margin: 0;
+      }
+      .subtitle { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+      .pill {
+        padding: 8px 12px;
+        border-radius: 999px;
+        background: rgba(255,255,255,0.06);
+        border: 1px solid rgba(255,255,255,0.10);
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .grid {
+        display:grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+      @media (max-width: 860px) {
+        .grid { grid-template-columns: 1fr; }
+      }
+
+      .card {
+        background: linear-gradient(135deg, var(--card), var(--card2));
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+      .cardHead {
+        padding: 14px 16px;
+        border-bottom: 1px solid rgba(255,255,255,0.08);
+        display:flex;
+        justify-content:space-between;
+        align-items:center;
+      }
+      .cardHead h2 { margin:0; font-size: 15px; letter-spacing: 0.2px; }
+      .cardBody { padding: 14px 16px 16px; }
+
+      .row { display:flex; gap: 10px; flex-wrap: wrap; align-items:center; }
+
+      button {
+        border: 1px solid rgba(255,255,255,0.14);
+        background: rgba(255,255,255,0.06);
+        color: var(--text);
+        padding: 10px 12px;
+        border-radius: 14px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      button.primary {
+        border-color: rgba(14,165,233,0.25);
+        background: linear-gradient(135deg, rgba(14,165,233,0.92), rgba(139,92,246,0.86));
+        color: #06101d;
+      }
+      button:disabled { opacity: 0.6; cursor: not-allowed; }
+      input[type="file"] { color: var(--muted); }
+
+      .kpis { display:grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+      @media (max-width: 860px) { .kpis { grid-template-columns: 1fr; } }
+      .kpi {
+        background: rgba(0,0,0,0.16);
+        border: 1px solid rgba(255,255,255,0.08);
+        border-radius: 16px;
+        padding: 12px;
+      }
+      .kpi .label { color: var(--muted); font-size: 12px; }
+      .kpi .value { font-size: 22px; font-weight: 900; margin-top: 6px; }
+
+      .status { margin-top: 10px; color: var(--muted); font-size: 13px; min-height: 18px; }
+      .error { color: #fca5a5; }
+      .spinner {
+        width: 14px; height: 14px; border-radius: 999px;
+        border: 2px solid rgba(255,255,255,0.25);
+        border-top-color: rgba(255,255,255,0.85);
+        animation: spin 0.9s linear infinite;
+        display:inline-block;
+        vertical-align: -2px;
+        margin-right: 8px;
+      }
+      @keyframes spin { to { transform: rotate(360deg); } }
+
+      .badgeLevel {
+        display:inline-flex;
+        align-items:center;
+        padding: 8px 12px;
+        border-radius: 999px;
+        border: 1px solid rgba(255,255,255,0.12);
+        background: rgba(0,0,0,0.2);
+        font-weight: 800;
+        letter-spacing: 0.3px;
+      }
+      .lvlHIGH { color: #ffb4b4; border-color: rgba(239,68,68,0.35); }
+      .lvlMEDIUM { color: #ffe3b0; border-color: rgba(245,158,11,0.35); }
+      .lvlLOW { color: #b6f7c7; border-color: rgba(34,197,94,0.35); }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="header">
+        <div>
+          <h1 class="title">Wearable Data Integration</h1>
+          <div class="subtitle">Fetch wearable data and auto-predict stress (rule-based).</div>
+        </div>
+        <div class="pill" id="apiBasePill">API: —</div>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <div class="cardHead">
+            <h2>Connect</h2>
+            <span class="pill">OAuth 2.0</span>
+          </div>
+          <div class="cardBody">
+            <div class="row">
+              <button class="primary" id="btnFitbit">Connect Fitbit</button>
+              <button class="primary" id="btnGoogle">Connect Google Fit</button>
+            </div>
+            <div class="status" id="connectStatus"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="cardHead">
+            <h2>NoiseFit fallback</h2>
+            <span class="pill">CSV Upload</span>
+          </div>
+          <div class="cardBody">
+            <div class="row">
+              <input id="csvFile" type="file" accept=".csv" />
+              <button id="btnUpload">Upload CSV</button>
+            </div>
+            <div class="status" id="csvStatus"></div>
+          </div>
+        </div>
+
+        <div class="card" style="grid-column: 1 / -1;">
+          <div class="cardHead">
+            <h2>Fetch Data → Auto Stress Prediction</h2>
+            <div class="row" style="justify-content:flex-end;">
+              <label class="pill" style="display:inline-flex;align-items:center;gap:10px;user-select:none;">
+                <input id="simToggle" type="checkbox" style="accent-color: var(--accent);" />
+                Use Simulator Mode
+              </label>
+              <span class="pill" id="sourceBadge" style="display:none;"></span>
+              <button class="primary" id="btnFetch">Fetch Data</button>
+            </div>
+          </div>
+          <div class="cardBody">
+            <div class="kpis">
+              <div class="kpi"><div class="label">Heart Rate</div><div class="value" id="hr">—</div></div>
+              <div class="kpi"><div class="label">Sleep</div><div class="value" id="sleep">—</div></div>
+              <div class="kpi"><div class="label">Steps</div><div class="value" id="steps">—</div></div>
+            </div>
+            <div class="kpis" style="margin-top:10px;">
+              <div class="kpi"><div class="label">HRV</div><div class="value" id="hrv">—</div></div>
+              <div class="kpi"><div class="label">SCL</div><div class="value" id="scl">—</div></div>
+              <div class="kpi"><div class="label">Data Mode</div><div class="value" id="dataMode">—</div></div>
+            </div>
+            <div class="status" id="simWarn"></div>
+            <div style="margin-top:12px;">
+              <span class="label" style="color:var(--muted);font-size:12px;">Stress Level</span>
+              <div style="margin-top:8px;">
+                <span class="badgeLevel" id="stressBadge">—</span>
+              </div>
+            </div>
+            <div class="status" id="fetchStatus"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const apiBase = window.location.origin;
+      document.getElementById("apiBasePill").textContent = "API: " + apiBase;
+
+      const el = (id) => document.getElementById(id);
+      const setStatus = (id, msg, isErr=false, loading=false) => {
+        const target = el(id);
+        target.className = "status" + (isErr ? " error" : "");
+        target.innerHTML = (loading ? '<span class="spinner"></span>' : '') + (msg || "");
+      };
+
+      function setKpis({heart_rate, sleep_hours, steps}) {
+        el("hr").textContent = heart_rate != null ? `${heart_rate} bpm` : "—";
+        el("sleep").textContent = sleep_hours != null ? `${sleep_hours} hrs` : "—";
+        el("steps").textContent = steps != null ? `${steps}` : "—";
+      }
+
+      function setVitals({ heart_rate, hrv, scl, source }) {
+        el("hr").textContent = heart_rate != null ? `${heart_rate} bpm` : "—";
+        el("hrv").textContent = hrv != null ? `${hrv} ms` : "—";
+        el("scl").textContent = scl != null ? `${scl} µS` : "—";
+
+        const badge = el("sourceBadge");
+        const mode = el("dataMode");
+        const warn = el("simWarn");
+        if (!source) {
+          badge.style.display = "none";
+          mode.textContent = "—";
+          warn.textContent = "";
+          return;
+        }
+
+        badge.style.display = "inline-flex";
+        if (source === "google_fit") {
+          badge.textContent = "Live Data from Google Fit";
+          mode.textContent = "Google Fit";
+          warn.textContent = "";
+        } else {
+          badge.textContent = "Simulated Data (Fallback Mode)";
+          mode.textContent = "Simulator";
+          warn.textContent = "⚠ Using simulated data due to unavailable wearable data";
+        }
+      }
+
+      function setStress(level) {
+        const badge = el("stressBadge");
+        badge.className = "badgeLevel";
+        if (!level) { badge.textContent = "—"; return; }
+        badge.textContent = level;
+        badge.className += " lvl" + level;
+      }
+
+      async function predictStress(data) {
+        const resp = await fetch(apiBase + "/api/predict-stress", {
+          method: "POST",
+          headers: {"Content-Type":"application/json"},
+          body: JSON.stringify(data),
+          credentials: "include"
+        });
+        if (!resp.ok) throw new Error("Predict failed");
+        return await resp.json();
+      }
+
+      async function fetchFitbitData() {
+        const resp = await fetch(apiBase + "/api/fitbit-data", { credentials: "include" });
+        if (!resp.ok) throw new Error("Fitbit not connected or API failed");
+        return await resp.json();
+      }
+
+      async function fetchGoogleData() {
+        const resp = await fetch(apiBase + "/api/google-fit-data", { credentials: "include" });
+        if (!resp.ok) throw new Error("Google Fit not connected or API failed");
+        return await resp.json();
+      }
+
+      async function fetchWearableDataAuto() {
+        const resp = await fetch(apiBase + "/api/wearable-data", { credentials: "include" });
+        const json = await resp.json();
+        if (!resp.ok) throw new Error(json?.error || "No wearable data available");
+        return json;
+      }
+
+      async function fetchHybridData(useSimulator) {
+        const url = new URL(apiBase + "/get-data");
+        if (useSimulator) url.searchParams.set("simulator", "1");
+        const resp = await fetch(url.toString(), { credentials: "include" });
+        const json = await resp.json();
+        if (!resp.ok) throw new Error(json?.error || "Fetch failed");
+        return json;
+      }
+
+      el("btnFitbit").onclick = () => { window.location.href = apiBase + "/auth/fitbit"; };
+      el("btnGoogle").onclick = () => { window.location.href = apiBase + "/auth/google-fit"; };
+
+      el("btnUpload").onclick = async () => {
+        const f = el("csvFile").files?.[0];
+        if (!f) { setStatus("csvStatus", "Choose a CSV file first.", true); return; }
+        setStatus("csvStatus", "Uploading…", false, true);
+        try {
+          const form = new FormData();
+          form.append("file", f);
+          const resp = await fetch(apiBase + "/api/csv-data", { method: "POST", body: form, credentials: "include" });
+          const json = await resp.json();
+          if (!resp.ok) throw new Error(json?.error || "CSV parse failed");
+          setKpis(json);
+          const pred = await predictStress(json);
+          setStress(pred.stress_level);
+          setStatus("csvStatus", "CSV processed and stress predicted.");
+        } catch (e) {
+          setStatus("csvStatus", e.message || "CSV failed.", true);
+        }
+      };
+
+      el("btnFetch").onclick = async () => {
+        setStatus("fetchStatus", "Fetching…", false, true);
+        setStress(null);
+        try {
+          const useSim = !!el("simToggle")?.checked;
+          const data = await fetchHybridData(useSim);
+          setVitals(data);
+
+          // Keep existing predictor flow unchanged (it expects sleep/steps). If you want prediction from HRV/SCL too,
+          // we can extend the backend predictor without changing this UI.
+          const pred = await predictStress({ heart_rate: data.heart_rate, sleep_hours: null, steps: 0 });
+          setStress(pred.stress_level);
+          setStatus("fetchStatus", "Done.");
+        } catch (e) {
+          setStatus("fetchStatus", e.message || "Fetch failed.", true);
+        }
+      };
+
+      // Auto refresh every 5 seconds for live monitoring demo.
+      let autoTimer = null;
+      function startAuto() {
+        if (autoTimer) clearInterval(autoTimer);
+        autoTimer = setInterval(() => {
+          // don't spam UI spinners; just refresh silently
+          el("btnFetch").click();
+        }, 5000);
+      }
+      startAuto();
+    </script>
+  </body>
+</html>
+
